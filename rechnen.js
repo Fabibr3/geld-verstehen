@@ -1,5 +1,5 @@
 // Rechnungen und Zahlenformat. Kontrollwerte stehen in test.js.
-const zahl=(n,k=0)=>n.toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k});
+const zahl=(n,k=0)=>n.toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}).replace('-','−');
 const euro=(n,k=0)=>zahl(n,k)+'\u00a0€';
 const prozent=(n,k=n%1?1:0)=>zahl(n,k)+'\u00a0%';
 const kaufkraft=(betrag,jahre,teuerung)=>betrag/Math.pow(1+teuerung/100,jahre);
@@ -28,3 +28,16 @@ const steuerjahre=heute=>Array.from({length:ZAHLEN.frist.jahre},(_,i)=>{const ja
   return {jahr,bis,tage:Math.round((Date.UTC(bis,11,31)-Date.UTC(heute.getFullYear(),heute.getMonth(),heute.getDate()))/864e5)+1};});
 const einzahl=(n,eins,viele)=>`${zahl(n)}\u00a0${n===1?eins:viele}`;
 const dauer=m=>[Math.floor(m/12)&&einzahl(Math.floor(m/12),'Jahr','Jahre'),m%12&&einzahl(m%12,'Monat','Monate')].filter(Boolean).join(' und ');
+
+// Wie weit ein schlechter oder guter Verlauf vom Schnitt weg war. Zwischen den Jahren wird gleichmäßig gerechnet.
+function spanne(jahre,art){
+  const {jahre:J,[art]:W}=ZAHLEN.spannen,i=J.findIndex(j=>j>=jahre);
+  return i<0?W[W.length-1]:i===0?W[0]:W[i-1]+(W[i]-W[i-1])*(jahre-J[i-1])/(J[i]-J[i-1]);
+}
+// Zuerst monatlich einzahlen, dann liegen lassen. Kosten gehen vom Ertrag weg, die Steuer am Schluss vom Gewinn.
+function etf({start,monat,jahre,liegen,ertrag,kosten=ZAHLEN.fondskosten.etf}){
+  const eingezahlt=start+12*monat*jahre,dauer=jahre+liegen;
+  const brutto=z=>start*Math.pow(1+z/100,dauer)+sparen(monat,jahre,z).mit*Math.pow(1+z/100,liegen);
+  const netto=plus=>{const w=brutto(ertrag+plus-kosten);return w-Math.max(0,w-eingezahlt)*ZAHLEN.kest.wert/100;};
+  return {eingezahlt,dauer,schlecht:netto(spanne(dauer,'schlecht')),mittel:netto(0),gut:netto(spanne(dauer,'gut')),konto:brutto(ZAHLEN.sparzins.wert*(1-ZAHLEN.zinssteuer.wert/100))};
+}

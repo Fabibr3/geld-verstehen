@@ -5,8 +5,25 @@ const KAPITEL=[
   [3,'Warum Geld weniger wert wird','Warum ist der Einkauf so teuer geworden?'],
   [4,'Dein Geld bei der Bank','Was macht die Bank mit deinem Geld?'],
   [5,'Schulden weg und Notgroschen aufbauen','Das Auto ist kaputt. Und jetzt?'],
-  [6,'Zinseszins','Wie wird aus kleinen Beträgen mehr?']];
+  [6,'Zinseszins','Wie wird aus kleinen Beträgen mehr?'],
+  [7,'Risiko und Zeit','Warum legen Leute Geld an, wenn es auch weniger werden kann?'],
+  [8,'Was ein ETF ist','Alles auf eine Firma setzen oder auf viele?'],
+  [9,'Andere Anlagen im Vergleich','Sparbuch, Gold oder Wohnung?'],
+  [10,'Kosten und Steuer','Wer verdient an deinem Geld mit?'],
+  [11,'Erste Schritte','Karl bekommt eine Nachricht: 20\u00a0% Gewinn im Monat, garantiert.']];
+const TEILE=[['Grundlagen',1,6],['Anlegen verstehen',7,11]];
 const WOERTER={
+  aktie:['Aktie','Ein kleiner Anteil an einer Firma, dessen Preis hinauf und hinunter geht.'],
+  anleihe:['Anleihe','Du borgst einem Staat oder einer Firma Geld und bekommst dafür Zinsen.'],
+  ausschuettend:['Ausschüttend','Der Fonds zahlt dir Erträge auf dein Konto aus.'],
+  boerse:['Börse','Der Marktplatz, an dem Aktien und andere Wertpapiere gekauft und verkauft werden.'],
+  gestreut:['Breit gestreut','Das Geld ist auf viele Firmen, Branchen und Länder verteilt, damit nicht alles an einer hängt.'],
+  depot:['Depot','Ein Konto für Wertpapiere, zum Beispiel für Aktien oder ETFs.'],
+  fonds:['Fonds','Ein Topf, in den viele Leute einzahlen und aus dem gemeinsam Wertpapiere gekauft werden.'],
+  index:['Index','Eine Liste von Wertpapieren, die nach festen Regeln einen Markt abbildet.'],
+  kest:['Kapitalertragsteuer','Die Steuer auf Zinsen, Auszahlungen und Gewinne aus Geldanlagen, kurz KESt.'],
+  kurs:['Kurs','Der aktuelle Preis einer Aktie oder eines ETFs.'],
+  thesaurierend:['Thesaurierend','Der Fonds zahlt Erträge nicht aus, sondern legt sie gleich wieder an.'],
   aussetzung:['Aussetzungsantrag','Damit bittest du das Finanzamt, mit dem Zahlen warten zu dürfen, bis über deine Beschwerde entschieden ist.'],
   bescheid:['Bescheid','Der Brief vom Finanzamt, in dem das Ergebnis steht.'],
   dauerauftrag:['Dauerauftrag','Die Bank überweist für dich jeden Monat automatisch denselben Betrag.'],
@@ -54,12 +71,12 @@ function start(){
   const knopf=!offen?`Kapitel ${dran[0]} noch einmal`:s.hier?'Weiter, wo du aufgehört hast':`Kapitel ${dran[0]} anfangen`;
   const gruss=neu?'Hallo! Ich bin der Groschen. Wenn ich falle, hast du es verstanden.':!offen?'Alles geschafft, was es bis jetzt gibt. Gut gemacht!':'Schön, dass du wieder da bist!';
   const alleinstehend=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
-  buehne.innerHTML=`<div class="kopf"><div><h1 tabindex="-1">Geld verstehen</h1><p>Sechs kurze Kapitel, ganz einfach erklärt. Jedes dauert 3 bis 5 Minuten.</p></div>
+  buehne.innerHTML=`<div class="kopf"><div><h1 tabindex="-1">Geld verstehen</h1><p>Elf kurze Kapitel, ganz einfach erklärt. Jedes dauert 3 bis 5 Minuten.</p></div>
     <div class="reden"><div class="fig">${groschen('froh')}</div><p class="blase">${gruss}</p></div><a class="knopf" href="#${dran[0]}/${offen?s.hier+1:1}">${knopf}</a></div>
-    <ol class="weg">${KAPITEL.map(([nr,titel,frage])=>{const f=standVon(nr).fertig,an=offen&&nr===offen[0],innen=`<span class="muenze">${f?'✓':nr}</span><span><strong>${titel}</strong><small>${!INHALT[nr]?'Kommt noch':f?'Groschen gefallen':an?'Hier geht es weiter':frage}</small></span>`;
-      return `<li class="${f?'fertig':an?'dran':''}">${INHALT[nr]?`<a href="#${nr}/${f?1:standVon(nr).hier+1}">${innen}</a>`:`<div>${innen}</div>`}</li>`;}).join('')}</ol>
-    <div class="schluss"><div>${foto(STARTFOTO)}${fotozeile(STARTFOTO)}</div><div><p><strong>Risiko und <button class="wort" data-wort="etf">ETF</button> kommen noch.</strong> Bis dahin musst du nichts überstürzen.</p>
-    ${alleinstehend?'':`<details><summary>Wie eine App am Handy ablegen</summary><p>Dann bleibt dein Lernstand sicher gespeichert, und es geht auch ohne Internet.</p><p><strong>iPhone:</strong> in Safari auf „Teilen“ tippen, dann auf „Zum Home-Bildschirm“.</p><p><strong>Android:</strong> in Chrome auf die drei Punkte tippen, dann auf „Zum Startbildschirm hinzufügen“.</p></details>`}</div></div>`;
+    ${TEILE.map(([teil,von,bis])=>`<h2 class="teil">${teil}</h2>${von===7?'<p class="vorher">Teure Schulden und Notgroschen kommen zuerst. <a href="#5/1">Zu Kapitel 5</a></p>':''}<ol class="weg">${KAPITEL.filter(([nr])=>nr>=von&&nr<=bis).map(([nr,titel,frage])=>{const f=standVon(nr).fertig,an=offen&&nr===offen[0],innen=`<span class="muenze">${f?'✓':nr}</span><span><strong>${titel}</strong><small>${!INHALT[nr]?'Kommt noch':f?'Groschen gefallen':an?'Hier geht es weiter':frage}</small></span>`;
+      return `<li class="${f?'fertig':an?'dran':''}">${INHALT[nr]?`<a href="#${nr}/${f?1:standVon(nr).hier+1}">${innen}</a>`:`<div>${innen}</div>`}</li>`;}).join('')}</ol>`).join('')}
+    <div class="schluss"><div>${foto(STARTFOTO)}${fotozeile(STARTFOTO)}</div>
+    ${alleinstehend?'':`<div><details><summary>Wie eine App am Handy ablegen</summary><p>Dann bleibt dein Lernstand sicher gespeichert, und es geht auch ohne Internet.</p><p><strong>iPhone:</strong> in Safari auf „Teilen“ tippen, dann auf „Zum Home-Bildschirm“.</p><p><strong>Android:</strong> in Chrome auf die drei Punkte tippen, dann auf „Zum Startbildschirm hinzufügen“.</p></details></div>`}</div>`;
 }
 
 const laeuft=k=>[ // aus dem Inhalt werden die Bildschirme eines Kapitels

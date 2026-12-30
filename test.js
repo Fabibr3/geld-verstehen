@@ -1,8 +1,8 @@
-// node test.js: Kontrollwerte aus STOPP-1-Geld-verstehen.md, Inhalt aller Kapitel und Vollständigkeit für offline
+// node test.js: Kontrollwerte aus STOPP-1-Geld-verstehen.md und STOPP-1-Etappe-2.md, Inhalt aller Kapitel und Vollständigkeit für offline
 const a=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path'),lies=f=>fs.readFileSync(path.join(__dirname,f),'utf8'),N='\u00a0';
-const kapitel=[1,2,3,4,5,6],c=vm.createContext({});
-vm.runInContext([lies('zahlen.js'),lies('rechnen.js'),'const INHALT={};',lies('bausteine.js'),...kapitel.map(k=>lies(`kapitel/${k}.js`))].join('\n')+'\nglobalThis.x={ZAHLEN,INHALT,korb,kaufkraft,euro,prozent,betrag,amKonto,notgroschenMonate,sparen,steuerjahre,dauer}',c);
-const {ZAHLEN:Z,INHALT,korb,kaufkraft,euro,prozent,betrag,amKonto,notgroschenMonate,sparen,steuerjahre,dauer}=c.x,p=Z.preise.werte,r=Math.round;
+const kapitel=[1,2,3,4,5,6,7,8,9,10,11],c=vm.createContext({});
+vm.runInContext([lies('zahlen.js'),lies('rechnen.js'),'const INHALT={};',lies('bausteine.js'),...kapitel.map(k=>lies(`kapitel/${k}.js`))].join('\n')+'\nglobalThis.x={ZAHLEN,INHALT,korb,kaufkraft,euro,prozent,betrag,amKonto,notgroschenMonate,sparen,steuerjahre,dauer,etf,spanne}',c);
+const {ZAHLEN:Z,INHALT,korb,kaufkraft,euro,prozent,betrag,amKonto,notgroschenMonate,sparen,steuerjahre,dauer,etf,spanne}=c.x,p=Z.preise.werte,r=Math.round;
 
 // Einkaufskorb und Teuerung
 [[0,50,10],[10,38.68,7],[20,29.92,5],[30,23.15,4]].forEach(([j,w,d])=>{const k=korb(j,2.6);a.equal(k.wert.toFixed(2),w.toFixed(2));a.equal(k.dinge,d);});
@@ -26,6 +26,20 @@ const s=sparen(100,30,3);a.deepEqual([s.eingezahlt,r(s.ohne),r(s.mit),r(s.mit-s.
 a.equal(r(sparen(100,30,2.25).mit),51249);a.equal(r(kaufkraft(s.mit,30,2.6)),26860);a.equal(r(kaufkraft(36000,30,2.6)),16668);
 a.deepEqual(Object.values(sparen(100,0,3)),[0,0,0]);a.equal(r(sparen(100,10,0).mit),12000);
 
+// ETF-Rechner
+const E=(monat,jahre,liegen=0,ertrag=5,mehr={})=>etf({start:0,monat,jahre,liegen,ertrag,...mehr}),vier=e=>[e.eingezahlt,r(e.schlecht),r(e.mittel),r(e.gut),r(e.konto)],kk=e=>[e.schlecht,e.mittel,e.gut,e.konto].map(w=>r(kaufkraft(w,e.dauer,2.6)));
+[[E(200,5),[12000,9654,13050,15779,12115],[8491,11478,13878,10656]],[E(200,5,10),[12000,10186,18441,27671,12577],[6931,12548,18828,8558]],[E(200,30),[72000,101161,128522,161792,76210],[46837,59506,74909,35285]]]
+  .forEach(([e,w,k])=>{a.deepEqual(vier(e),w);a.deepEqual(kk(e),k);});
+a.equal(r(E(100,20,0,4).schlecht),23059);a.equal(r(E(200,25).schlecht),70640);
+a.deepEqual([.5,1.9].map(kosten=>r(E(100,30,0,5,{kosten}).mittel)),[64261,52671]);
+a.deepEqual([0,1,3,5,30,80].map(j=>+spanne(j,'schlecht').toFixed(2)),[-22.1,-22.1,-17.55,-13,-1.7,-1.7]);
+a.deepEqual(vier(E(0,5)),[0,0,0,0,0]);a.equal(r(etf({start:1000,monat:0,jahre:1,liegen:0,ertrag:.5}).mittel),1000);
+for(const start of [0,50000])for(const monat of [0,1000])for(const jahre of [1,40])for(const liegen of [0,40])for(const ertrag of [0,8]){const e=etf({start,monat,jahre,liegen,ertrag});a(Object.values(e).every(x=>Number.isFinite(x)&&x>=0)&&e.schlecht<=e.mittel&&e.mittel<=e.gut);}
+
+// Regler „Wie lange?“
+const W=Z.sparzeiten;a.deepEqual(['schlecht','mittel','gut'].map(k=>W.jahre.map((j,i)=>r(sparen(100,j,W[k][i]).mit))),[[903,4297,8839,17079,30098,49646,101547],[1263,7814,19828,36621,61404,91484,139116],[1515,12515,34994,64375,139428,227025,212012]]);
+a.equal(r(kaufkraft(sparen(100,10,-6.2).mit,10,2.6)),6838);a.equal(prozent(-6.2),`−6,2${N}%`);
+
 // Steuerausgleich: Jahreswechsel, letzter Tag, Schaltjahr
 const jahre=(...d)=>Array.from(steuerjahre(new Date(...d)),x=>x.jahr);
 a.deepEqual(jahre(2026,11,29),[2021,2022,2023,2024,2025]);a.deepEqual(jahre(2026,11,31,23,59),[2021,2022,2023,2024,2025]);a.deepEqual(jahre(2027,0,1),[2022,2023,2024,2025,2026]);
@@ -39,7 +53,7 @@ Object.values(Z).forEach(z=>a(kapitel.includes(z.kap)&&z.was&&z.quelle&&z.link.s
 
 // Aufbau und Texte jedes Kapitels
 a.equal(euro(1234.5,2),`1.234,50${N}€`);
-const app=lies('app.js'),woerter=[...app.match(/const WOERTER=\{[\s\S]*?\};/)[0].matchAll(/^\s+(\w+):\[/gm)].map(m=>m[1]),benutzt=new Set(['etf']);
+const app=lies('app.js'),woerter=[...app.match(/const WOERTER=\{[\s\S]*?\};/)[0].matchAll(/^\s+(\w+):\[/gm)].map(m=>m[1]),benutzt=new Set();
 kapitel.forEach(n=>{const k=INHALT[n],alles=JSON.stringify(k);
   a(k.schritte.length===3&&k.quiz.length===3&&k.merke.length===2&&k.statistik.start&&k.ausprobieren.start&&k.ausprobieren.name&&k.ausprobieren.kurz,`Kapitel ${n}`);
   k.quiz.forEach(q=>{a.equal(q.a.length,3);a.equal(q.a.filter(x=>x[1]).length,1,q.f);q.a.forEach(x=>a(x[2]));});
@@ -50,7 +64,7 @@ kapitel.forEach(n=>{const k=INHALT[n],alles=JSON.stringify(k);
   a(fs.existsSync(path.join(__dirname,'fotos',k.foto.datei+'.jpg')));});
 a.deepEqual([...benutzt].sort(),[...woerter].sort());
 const text=n=>JSON.stringify(INHALT[n]);
-[[1,'26€','4.170€','200€'],[2,'487€','14.517€','14.769€','861€','1.639€','92,8%','5,3%','2,0%','32,1%'],[3,'5.945€','168€','39€'],[4,'0,5%','2,52%','100.000€','500.000€','10.381€','8.031€','10.777€','6.450€','11.188€','5.180€'],[5,'5,91%','5,91€','9,06€','59,10€','3,75€','59€','4€','3.300€','6.600€'],[6,'106,09€','109,27€','243€','190€','5.800€','36.000€','52.242€','58.014€']]
+[[1,'26€','4.170€','200€'],[2,'487€','14.517€','14.769€','861€','1.639€','92,8%','5,3%','2,0%','32,1%'],[3,'5.945€','168€','39€'],[4,'0,5%','2,52%','100.000€','500.000€','10.381€','8.031€','10.777€','6.450€','11.188€','5.180€'],[5,'5,91%','5,91€','9,06€','59,10€','3,75€','59€','4€','3.300€','6.600€'],[6,'106,09€','109,27€','243€','190€','5.800€','36.000€','52.242€','58.014€'],[7,'100€','40€','−42,2%','51,7%','−6,2%','20,3%','6,2%','10,1%','5,2%','3,5%'],[8,'108€','−60%','−40%'],[9,'0,5%','18€','25%','27,5%','−10,3%','−62%','−3,3%','−60%','keine Rangliste'],[10,'0,5%','1,9%','5€','19€','27,5%','25%','64.261€','52.671€','29.753€','24.386€','11.600€'],[11,'20.000€','100.000€','15,5','19,6']]
   .forEach(([n,...w])=>w.forEach(x=>a(text(n).includes(x.replace(/([€%])/,N+'$1')),`Kapitel ${n}: ${x} fehlt`)));
 
 // Jede Datei der App muss im Speicher für offline und jedes Skript in index.html stehen
