@@ -41,3 +41,25 @@ function etf({start,monat,jahre,liegen,ertrag,kosten=ZAHLEN.fondskosten.etf}){
   const netto=plus=>{const w=brutto(ertrag+plus-kosten);return w-Math.max(0,w-eingezahlt)*ZAHLEN.kest.wert/100;};
   return {eingezahlt,dauer,schlecht:netto(spanne(dauer,'schlecht')),mittel:netto(0),gut:netto(spanne(dauer,'gut')),konto:brutto(ZAHLEN.sparzins.wert*(1-ZAHLEN.zinssteuer.wert/100))};
 }
+
+// Gleich hohe Monatsrate, bezahlt am Monatsende
+const kreditrate=(kredit,zins,jahre)=>{const i=zins/1200,n=jahre*12;return i?kredit*i/(1-Math.pow(1+i,-n)):kredit/n;};
+// Ein Weg im Haus-Rechner: Jeden Monat geht dasselbe Geld weg, nämlich Rate plus extra. „anteil“ vom Extra zahlt den Kredit schneller zurück, der Rest geht in den ETF.
+// Ist der Kredit weg, wird alles angelegt oder kommt mit konto=true aufs Sparkonto.
+function hausweg({kredit,zins,jahre,extra,anteil,ertrag,konto=false,entgelt=0}){
+  const n=jahre*12,rate=kreditrate(kredit,zins,jahre),rein=[];let rest=kredit,frei=n,spar=0;
+  const k=Math.pow(1+ZAHLEN.sparzins.wert/100*(1-ZAHLEN.zinssteuer.wert/100),1/12);
+  for(let m=1;m<=n;m++){
+    let neu=rate+extra;
+    if(rest>0){const z=rest*zins/1200,weg=rate-z+extra*anteil*(1-entgelt/100);if(weg>=rest-1e-6){neu-=rest+z;rest=0;frei=m;}else{rest-=weg;neu=extra*(1-anteil);}}
+    spar*=k;if(konto&&!rest){spar+=neu;neu=0;}rein.push(neu);
+  }
+  const summe=rein.reduce((a,b)=>a+b,0),erster=rein.findIndex(x=>x>.01),dauer=erster<0?0:(n-erster)/12;
+  const ende=plus=>{const q=Math.pow(1+(ertrag+plus-ZAHLEN.fondskosten.etf)/100,1/12),w=rein.reduce((a,x)=>a*q+x,0);return spar+w-Math.max(0,w-summe)*ZAHLEN.kest.wert/100;};
+  return {rate,frei,schlecht:ende(spanne(dauer,'schlecht')),mittel:ende(0),gut:ende(spanne(dauer,'gut'))};
+}
+// Ab diesem Ertrag (vor Kosten) bringt der ETF im Schnitt mehr als das schnellere Zurückzahlen
+function kipppunkt(e){
+  let a=-5,b=20;for(let i=0;i<50;i++){const c=(a+b)/2,w=anteil=>hausweg({...e,ertrag:c,anteil}).mittel;w(0)>w(1)?b=c:a=c;}
+  return a;
+}

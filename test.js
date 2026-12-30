@@ -1,8 +1,8 @@
-// node test.js: Kontrollwerte aus STOPP-1-Geld-verstehen.md und STOPP-1-Etappe-2.md, Inhalt aller Kapitel und Vollständigkeit für offline
+// node test.js: Kontrollwerte aus STOPP-1-Geld-verstehen.md, STOPP-1-Etappe-2.md und STOPP-1-Etappe-3.md, Inhalt aller Kapitel und Vollständigkeit für offline
 const a=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path'),lies=f=>fs.readFileSync(path.join(__dirname,f),'utf8'),N='\u00a0';
-const kapitel=[1,2,3,4,5,6,7,8,9,10,11],c=vm.createContext({});
-vm.runInContext([lies('zahlen.js'),lies('rechnen.js'),'const INHALT={};',lies('bausteine.js'),...kapitel.map(k=>lies(`kapitel/${k}.js`))].join('\n')+'\nglobalThis.x={ZAHLEN,INHALT,korb,kaufkraft,euro,prozent,betrag,amKonto,notgroschenMonate,sparen,steuerjahre,dauer,etf,spanne}',c);
-const {ZAHLEN:Z,INHALT,korb,kaufkraft,euro,prozent,betrag,amKonto,notgroschenMonate,sparen,steuerjahre,dauer,etf,spanne}=c.x,p=Z.preise.werte,r=Math.round;
+const kapitel=[1,2,3,4,5,6,7,8,9,10,11,12],c=vm.createContext({});
+vm.runInContext([lies('zahlen.js'),lies('rechnen.js'),'const INHALT={};',lies('bausteine.js'),...kapitel.map(k=>lies(`kapitel/${k}.js`)),lies('spiel.js')].join('\n')+'\nglobalThis.x={ZAHLEN,INHALT,korb,kaufkraft,euro,prozent,betrag,amKonto,notgroschenMonate,sparen,steuerjahre,dauer,etf,spanne,kreditrate,hausweg,kipppunkt,SPIEL,HALTE,neuerVerlauf,spielen,optionen,vermoegen,wirkung}',c);
+const {ZAHLEN:Z,INHALT,korb,kaufkraft,euro,prozent,betrag,amKonto,notgroschenMonate,sparen,steuerjahre,dauer,etf,spanne,kreditrate,hausweg,kipppunkt,SPIEL,HALTE,neuerVerlauf,spielen,optionen,vermoegen,wirkung}=c.x,p=Z.preise.werte,r=Math.round;
 
 // Einkaufskorb und Teuerung
 [[0,50,10],[10,38.68,7],[20,29.92,5],[30,23.15,4]].forEach(([j,w,d])=>{const k=korb(j,2.6);a.equal(k.wert.toFixed(2),w.toFixed(2));a.equal(k.dinge,d);});
@@ -40,6 +40,37 @@ for(const start of [0,50000])for(const monat of [0,1000])for(const jahre of [1,4
 const W=Z.sparzeiten;a.deepEqual(['schlecht','mittel','gut'].map(k=>W.jahre.map((j,i)=>r(sparen(100,j,W[k][i]).mit))),[[903,4297,8839,17079,30098,49646,101547],[1263,7814,19828,36621,61404,91484,139116],[1515,12515,34994,64375,139428,227025,212012]]);
 a.equal(r(kaufkraft(sparen(100,10,-6.2).mit,10,2.6)),6838);a.equal(prozent(-6.2),`−6,2${N}%`);
 
+// Haus-Rechner
+const H={kredit:300000,zins:3.7,jahre:30,extra:200,ertrag:5},drei=(anteil,mehr={})=>{const w=hausweg({...H,anteil,...mehr});return [w.frei,r(w.schlecht),r(w.mittel),r(w.gut)];};
+a.deepEqual([3.7,4.7,5.7].map(z=>r(kreditrate(300000,z,30))),[1381,1556,1741]);a.equal(kreditrate(36000,0,10),300);
+a.deepEqual([1,.5,0].map(x=>drei(x)),[[286,95111,129865,161564],[319,114424,129352,147061],[360,100974,128124,161104]]);
+a.deepEqual([4,6,7].map(ertrag=>[1,.5,0].map(x=>drei(x,{ertrag})[2])),[[126929,120018,111055],[132891,140592,148984],[136011,154179,174519]]);
+a.deepEqual([1,.5].map(x=>drei(x,{entgelt:3})[2]),[126488,127536]);
+const spar=hausweg({...H,anteil:1,konto:true});a.equal(r(spar.mittel),118687);a.equal(spar.schlecht,spar.gut);
+a.deepEqual([kipppunkt(H),kipppunkt({...H,entgelt:3}),kipppunkt({...H,konto:true})].map(x=>x.toFixed(1)),['5.1','4.9','4.5']);
+for(const kredit of [1,50000,2e6])for(const zins of [.5,8])for(const jahre of [5,35])for(const extra of [0,50,2000])for(const anteil of [0,.5,1])for(const konto of [false,true])for(const entgelt of [0,3])for(const ertrag of [0,8]){const w=hausweg({kredit,zins,jahre,extra,anteil,konto,entgelt,ertrag});a([w.schlecht,w.mittel,w.gut].every(x=>Number.isFinite(x)&&x>-.01)&&w.schlecht<=w.mittel+.01&&w.mittel<=w.gut+.01&&w.frei>0&&w.frei<=12*jahre,JSON.stringify({kredit,zins,jahre,extra,anteil,konto,w}));}
+
+// Spiel: Verteilung wie im Plan (alles in den ETF, ohne andere Ereignisse, einmal am Jahresanfang)
+let saat=7;const zufall=()=>{saat=(saat+0x6D2B79F5)|0;let t=Math.imul(saat^saat>>>15,1|saat);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+const enden=Array.from({length:20000},()=>{let w=0;neuerVerlauf(zufall).jahre.forEach(x=>w=(w+3600)*(1+x-.005));return w-Math.max(0,w-108000)*.275;}).sort((x,y)=>x-y);
+[[.1,115900],[.5,191100],[.9,352200]].forEach(([q,soll])=>a(Math.abs(enden[20000*q]/soll-1)<.04,`Spiel ${q}: ${enden[20000*q]}`));
+const minus=enden.filter(x=>x<108000).length/200;a(minus>5.5&&minus<8.5,`Minus ${minus}`);
+// Spiel: 3000 Mal mit zufälligen Entscheidungen
+for(let lauf=0;lauf<3000;lauf++){
+  const v=neuerVerlauf(zufall),w=[];let s,geld=0;
+  a.equal(v.halte.length,11);a.deepEqual([...v.halte.map(h=>h[1])].sort(),Object.keys(HALTE).sort());
+  v.halte.forEach(([j],i)=>{if(i)a(j-v.halte[i-1][0]>=1&&j-v.halte[i-1][0]<=5);});
+  while((s=spielen(v,w)).art!=='ziel'){
+    const o=optionen(s);a(o.length&&o.every(x=>x[1])&&!/undefined|NaN/.test(o.join()+HALTE[s.art][1](s)+s.meldung),s.art);
+    const x={w:o[Math.floor(zufall()*o.length)][0]};if(zufall()<.4){const n=10*Math.floor(zufall()*31);x.a=[n,10*Math.floor(zufall()*((300-n)/10+1))];}
+    w.push(x);}
+  a([s.not,s.etf,s.basis,s.schuld,s.aus,s.raten].every(x=>Number.isFinite(x)&&x>=-1e-6)&&s.auf[0]+s.auf[1]<=s.monat,JSON.stringify(s));
+  const gehalt=v.halte.find(h=>h[1]==='gehalt')[0];a(Math.abs(s.ein+s.aus+s.raten-(108000+960*(30-gehalt)+3000))<.01,'Geld verschwunden');
+  if(lauf<300)wirkung(v,w).forEach(x=>a(Number.isFinite(x.mehr)&&x.text&&x.wahl&&x.text!==x.wahl));
+}
+{const v={jahre:Array(30).fill(.005),halte:[[0,'start'],[2,'waschmaschine'],[30,'ziel']]},s=spielen(v,[{w:'weiter',a:[0,300]},{w:'etf'}]);a.equal(r(s.etf),108000-600);a.equal(r(vermoegen(s)),107400);
+ const k=spielen(v,[{w:'weiter',a:[0,0]},{w:'kredit'}]);a(k.schuld===0&&k.raten>600&&k.raten<620&&k.ein===0);}
+
 // Steuerausgleich: Jahreswechsel, letzter Tag, Schaltjahr
 const jahre=(...d)=>Array.from(steuerjahre(new Date(...d)),x=>x.jahr);
 a.deepEqual(jahre(2026,11,29),[2021,2022,2023,2024,2025]);a.deepEqual(jahre(2026,11,31,23,59),[2021,2022,2023,2024,2025]);a.deepEqual(jahre(2027,0,1),[2022,2023,2024,2025,2026]);
@@ -62,9 +93,11 @@ kapitel.forEach(n=>{const k=INHALT[n],alles=JSON.stringify(k);
   a(!/\d (€|%)/.test(alles),`Kapitel ${n}: normales Leerzeichen vor € oder %: ${alles.match(/.{20}\d (€|%)/)}`);
   [...alles.matchAll(/data-wort=\\?"(\w+)/g)].forEach(m=>{a(woerter.includes(m[1]),`Wort ${m[1]} fehlt`);benutzt.add(m[1]);});
   a(fs.existsSync(path.join(__dirname,'fotos',k.foto.datei+'.jpg')));});
+Object.values(HALTE).forEach(h=>a(!/ – |Bitcoin|\d (€|%)/.test(h[0]+h[1]({kurse:-.4,etf:9,basis:9,not:9,ein:9})+h[3]),h[0]));
+a(!/ – /.test(lies('spiel.js')));
 a.deepEqual([...benutzt].sort(),[...woerter].sort());
 const text=n=>JSON.stringify(INHALT[n]);
-[[1,'26€','4.170€','200€'],[2,'487€','14.517€','14.769€','861€','1.639€','92,8%','5,3%','2,0%','32,1%'],[3,'5.945€','168€','39€'],[4,'0,5%','2,52%','100.000€','500.000€','10.381€','8.031€','10.777€','6.450€','11.188€','5.180€'],[5,'5,91%','5,91€','9,06€','59,10€','3,75€','59€','4€','3.300€','6.600€'],[6,'106,09€','109,27€','243€','190€','5.800€','36.000€','52.242€','58.014€'],[7,'100€','40€','−42,2%','51,7%','−6,2%','20,3%','6,2%','10,1%','5,2%','3,5%'],[8,'108€','−60%','−40%'],[9,'0,5%','18€','25%','27,5%','−10,3%','−62%','−3,3%','−60%','keine Rangliste'],[10,'0,5%','1,9%','5€','19€','27,5%','25%','64.261€','52.671€','29.753€','24.386€','11.600€'],[11,'20.000€','100.000€','15,5','19,6']]
+[[1,'26€','4.170€','200€'],[2,'487€','14.517€','14.769€','861€','1.639€','92,8%','5,3%','2,0%','32,1%'],[3,'5.945€','168€','39€'],[4,'0,5%','2,52%','100.000€','500.000€','10.381€','8.031€','10.777€','6.450€','11.188€','5.180€'],[5,'5,91%','5,91€','9,06€','59,10€','3,75€','59€','4€','3.300€','6.600€'],[6,'106,09€','109,27€','243€','190€','5.800€','36.000€','52.242€','58.014€'],[7,'100€','40€','−42,2%','51,7%','−6,2%','20,3%','6,2%','10,1%','5,2%','3,5%'],[8,'108€','−60%','−40%'],[9,'0,5%','18€','25%','27,5%','−10,3%','−62%','−3,3%','−60%','keine Rangliste'],[10,'0,5%','1,9%','5€','19€','27,5%','25%','64.261€','52.671€','29.753€','24.386€','11.600€'],[11,'20.000€','100.000€','15,5','19,6'],[12,'340.000€','37.400€','77.400€','300.000€','1.381€','12.000€','8.600€','925€','456€','721€','660€','587€','793€','427€','954€','1.377€','197.100€','38.280€','11,3%','10.000€','1,18%','5,62%']]
   .forEach(([n,...w])=>w.forEach(x=>a(text(n).includes(x.replace(/([€%])/,N+'$1')),`Kapitel ${n}: ${x} fehlt`)));
 
 // Jede Datei der App muss im Speicher für offline und jedes Skript in index.html stehen

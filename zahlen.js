@@ -1,4 +1,4 @@
-// Alle Zahlen der App an einem Ort, jede mit Quelle und Stand. Freigegeben mit STOPP-1-Geld-verstehen.md und STOPP-1-Etappe-2.md.
+// Alle Zahlen der App an einem Ort, jede mit Quelle und Stand. Freigegeben mit STOPP-1-Geld-verstehen.md, STOPP-1-Etappe-2.md und STOPP-1-Etappe-3.md.
 const VPI='https://www.statistik.at/fileadmin/pages/214/2_Verbraucherpreisindizes_ab_1990.ods',AK='https://www.arbeiterkammer.at/beratung/steuerundeinkommen/arbeitnehmerInnenveranlagung/',BMF='https://www.bmf.gv.at/themen/steuern/',EZB=r=>`https://data-api.ecb.europa.eu/service/data/MIR/M.AT.B.${r}.A.2250.EUR.N?lastNObservations=2&format=csvdata`,NAVI='https://finanznavi.gv.at/',GELESEN='29.12.2026';
 const HEUTE='30.12.2026',FMA='https://redenwiruebergeld.fma.gv.at/',RIS='https://www.jusline.at/gesetz/',TEST='https://www.test.de/',ESMA='https://www.dirittobancario.it/wp-content/uploads/2026/03/ESMA-Costs-and-Performance-of-EU-Retail-Investment-Products-2025.pdf',DAI='https://www.dai.de/fileadmin/user_upload/251231_MSCI_World-Rendite-Dreick_50_Jahre_Sparplan_Web.pdf';
 const ZAHLEN={
@@ -64,5 +64,13 @@ const ZAHLEN={
   verrechnung:{kap:11,was:'Auch Geld am Konto zum Depot ist bis 100.000 € gesichert, bei Banken in Österreich',quelle:'Einlagensicherung Austria',link:'https://www.einlagensicherung.at/',stand:HEUTE},
   betrug:{kap:11,was:'Gemeldete Betrugsfälle und Schaden in Millionen Euro, 2024 und 2025',jahre:[[2024,853,15.5],[2025,843,19.6]],quelle:'FMA, berichtet von ORF',link:'https://orf.at/stories/3416246/',stand:HEUTE},
   warnzeichen:{kap:11,was:'Woran man Anlagebetrug erkennt',quelle:'Finanzmarktaufsicht (FMA)',link:FMA+'achtung_anlagebetrug/',stand:HEUTE},
-  nachschauen:{kap:11,was:'Keine Warnung heißt nicht, dass ein Anbieter seriös ist',quelle:'oesterreich.gv.at',link:'https://www.oesterreich.gv.at/de/themen/steuern_und_finanzen/services_fuer_anleger/investorenwarnungen',stand:HEUTE}
+  nachschauen:{kap:11,was:'Keine Warnung heißt nicht, dass ein Anbieter seriös ist',quelle:'oesterreich.gv.at',link:'https://www.oesterreich.gv.at/de/themen/steuern_und_finanzen/services_fuer_anleger/investorenwarnungen',stand:HEUTE},
+
+  wohnkredit:{kap:12,was:'Zinsen für neue Wohnkredite im Oktober 2026: 3,71 %',wert:3.7,quelle:'Europäische Zentralbank',link:EZB('A2C.A.R'),stand:HEUTE},
+  wohnspanne:{kap:12,was:'Niedrigster und höchster Schnitt bei Wohnkrediten seit 2005',tief:1.18,hoch:5.62,quelle:'Europäische Zentralbank, ganze Reihe',link:EZB('A2C.A.R').replace(/lastN\w+=2/,'startPeriod=2005-01'),stand:HEUTE},
+  nebenkosten:{kap:12,was:'Grunderwerbsteuer, Grundbuch, Makler und Pfandrecht beim Hauskauf, in Prozent',steuer:3.5,grundbuch:1.1,makler:3.6,pfand:1.2,quelle:'Arbeiterkammer Niederösterreich',link:'https://noe.arbeiterkammer.at/beratung/konsumentenschutz/wohnen/eigentum/Nebenkosten-Wohnungskauf.html',stand:HEUTE},
+  befreiung:{kap:12,was:'Die Befreiung von den Grundbuchgebühren fürs eigene Zuhause ist mit 30.6.2026 ausgelaufen',quelle:'Kanzlei Brandauer',link:'https://brandauer-rechtsanwaelte.at/2026/01/06/grundbuchgebuehrenbefreiung-2024-2026-in-oesterreich-wer-profitiert-welche-fallen-gibt-es/',stand:HEUTE},
+  zurueckzahlen:{kap:12,was:'Einen Wohnkredit darf man früher zurückzahlen, und was die Bank dafür höchstens verlangen darf',wert:3,ende:.5,bisher:1,frei:10000,quelle:'§ 20 Hypothekar- und Immobilienkreditgesetz, Fassung ab 1.1.2027',link:'https://ris.bka.gv.at/Dokumente/Bundesnormen/NOR40279827/NOR40279827.pdf',stand:HEUTE},
+  abwann:{kap:12,was:'Die neuen Regeln gelten nur für Kreditverträge ab 1.1.2027',quelle:'§ 31 Hypothekar- und Immobilienkreditgesetz',link:RIS+'hikrg/paragraf/31',stand:HEUTE},
+  leistbar:{kap:12,was:'Richtwerte der Finanzmarktaufsicht: Kredit höchstens 90 % vom Wert, Rate höchstens 40 % vom Nettoeinkommen, höchstens 35 Jahre',kredit:90,rate:40,jahre:35,quelle:'Extrajournal',link:'https://extrajournal.net/2025/06/26/kredit-verordnung-kim-laeuft-aus-fma-fordert-per-rundschreiben-hausverstand/',stand:HEUTE}
 };

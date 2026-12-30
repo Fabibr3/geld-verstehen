@@ -35,7 +35,9 @@ const linienbild=(ab,bis)=>`<div class="statistik"><p class="stand" aria-live="p
 
 // Eingaben der Rechner. Was man einstellt, merkt sich das Gerät (stand und merke stehen in app.js).
 const regler=(name,text,min,max,schritt,wert)=>`<label class="regler"><span>${text}</span><output data-w="${name}"></output><input type="range" name="${name}" min="${min}" max="${max}" step="${schritt}" value="${wert}"></label>`;
-const teuerungswahl=`<fieldset class="umschalt"><legend class="klein">Wie schnell die Preise steigen:</legend>${[ZAHLEN.schnitt.wert,2].map((t,i)=>`<label><input type="radio" name="teuerung" value="${t}"${i?'':' checked'}><span>${prozent(t)} im Jahr</span></label>`).join('')}</fieldset>`;
+const feld=(name,text,wert)=>`<label class="feld"><span>${text}</span><span><input name="${name}" inputmode="decimal" autocomplete="off" maxlength="12" value="${zahl(wert)}"> €</span></label>`;
+const schalter=(name,text,wahl)=>`<fieldset class="umschalt"><legend class="klein">${text}</legend>${wahl.map(([w,t],i)=>`<label><input type="radio" name="${name}" value="${w}"${i?'':' checked'}><span>${t}</span></label>`).join('')}</fieldset>`;
+const teuerungswahl=schalter('teuerung','Wie schnell die Preise steigen:',[ZAHLEN.schnitt.wert,2].map(t=>[t,`${prozent(t)} im Jahr`]));
 const teuerungstext=`${prozent(ZAHLEN.schnitt.wert)} ist der Schnitt in Österreich seit ${ZAHLEN.preise.ab}, ${prozent(2)} sind zum Vergleich.`;
 const rechner=(nr,neu)=>el=>{
   const felder=[...el.querySelectorAll('input[name]')],alt=(stand.eingaben||{})[nr]||{},setze=(n,t)=>el.querySelector(`[data-w=${n}]`).textContent=t;
@@ -48,6 +50,6 @@ const rechner=(nr,neu)=>el=>{
   el.addEventListener('input',()=>{
     const w={};felder.forEach(f=>{if(f.type!=='radio'||f.checked)w[f.name]=f.value;});
     if(!stand.eingaben||typeof stand.eingaben!=='object')stand.eingaben={};stand.eingaben[nr]=w;merke();male();});
-  const zurueck=el.querySelector('[data-zurueck]');if(zurueck)zurueck.onclick=()=>{felder.forEach(f=>{f.value=f.defaultValue;});if(stand.eingaben)delete stand.eingaben[nr];merke();male();};
+  const zurueck=el.querySelector('[data-zurueck]');if(zurueck)zurueck.onclick=()=>{felder.forEach(f=>{f.value=f.defaultValue;f.checked=f.defaultChecked;});if(stand.eingaben)delete stand.eingaben[nr];merke();male();};
   male();
 };
