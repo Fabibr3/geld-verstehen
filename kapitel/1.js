@@ -7,7 +7,6 @@ const plan=rechner(1,({ein,fix,leben},setze,el)=>{
   setze('rat',!ein?'Nimm den Betrag, der wirklich am Konto ankommt.':uebrig>0?`Das sind ${euro(uebrig*12)} im Jahr.`:'Schau zuerst, ob es bei den fixen Kosten etwas gibt, das du nicht mehr brauchst.');
   el.querySelector('.anteile').innerHTML=[['fixe Kosten',fix,'zweite'],['zum Leben',leben,''],['bleibt übrig',Math.max(0,uebrig),'gut']].map(([t,w,k])=>`<div><span><span>${t}</span><b>${euro(w)}</b></span><i class="${k}" style="width:${w/max*100}%"></i></div>`).join('');
 });
-const feld=(name,text,wert)=>`<label class="feld"><span>${text}</span><span><input name="${name}" inputmode="decimal" autocomplete="off" maxlength="12" value="${zahl(wert)}"> €</span></label>`;
 
 INHALT[1]={
   foto:{datei:'kap1-rechnungen',lage:'60% 30%',alt:'Eine Frau sitzt mit einer Rechnung am Schreibtisch vor dem Laptop',von:'kaboompics',link:'https://www.pexels.com/de-de/foto/frau-computer-zuhause-finanzen-5900076/'},
